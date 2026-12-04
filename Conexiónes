@@ -24,7 +24,7 @@ Este puente H controla los dos motores DC de forma independiente:
 - Motor A (izquierdo): PWMA, AIN1 y AIN2.
 - Motor B (derecho): PWMB, BIN1 y BIN2.
 - STBY: habilita el controlador; en tu código está conectado al pin D4 y se pone en HIGH.
-En el módulo de tu fotografía también se identifican estas conexiones:
+
 Terminal del puente H	Conexión
 
 VM	Alimentación de motores
