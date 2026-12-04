@@ -1,22 +1,11 @@
-1. Componentes electrónicos
-1. Arduino Nano V3 ATmega328P – 1 unidad.
-2. Driver de motores TB6612FNG – 1 unidad.
-3. Sensores infrarrojos TCRT5000 – 5 unidades (configuración propuesta).
-4. Motores DC con reductora – 2 unidades.
-5. Batería recargable – 1 conjunto.
-6. Interruptor de encendido – 1 unidad.
-7. Protoboard o placa PCB – 1 unidad.
-
-2. Componentes mecánicos
- Chasis del robot – 1 unidad.
- Ruedas de tracción – 2 unidades.
-
-. Soportes para motores – 2 unidades.
- Tornillos, tuercas y separadores – según necesidad.
-
-3. Materiales eléctricos
-13. Cables Dupont macho-hembra.
-14. Cables Dupont macho-macho.
-15. Conectores eléctricos.
-16. Cable para alimentación.
-17. Estaño para soldadura.
+1. Arduino Nano V3 – 1 unidad.
+2. Driver de motores dual – 1 unidad (aparentemente TB6612FNG).
+3. Sensor infrarrojo reflectivo Pololu QTR-8RC – 1 módulo de 8 sensores.
+4. Motores DC con caja reductora – 2 unidades.
+5. Ruedas de tracción – 2 unidades.
+6. Soportes para motores – 2 unidades.
+7. Placa electrónica PCB personalizada – 1 unidad.
+8. Chasis de fibra de vidrio o material similar – 1 unidad.
+9. Cableado y pistas conductoras de conexión.
+10. Tornillos y elementos de fijación.
+11. Sistema de alimentación eléctrica
