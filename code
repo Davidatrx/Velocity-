@@ -1,115 +1,114 @@
 
-/*
-=====================================================
- PROYECTO: ROBOT SEGUIDOR DE LINEA
- CONTROLADOR: ARDUINO NANO ATMEGA328P
- DRIVER: TB6612FNG
- SENSORES: 5 INFRARROJOS DIGITALES
-=====================================================
-*/
+#include <QTRSensors.h>
 
-// ===================================================
-// ARCHIVO: Linea_negra.ino
-// ===================================================
+// ==================================================
+// ROBOT SEGUIDOR DE LINEA - LINEA_NEGRA
+// Arduino Nano + QTR-8RC + TB6612FNG
+// ==================================================
 
-const int VELOCIDAD_BASE = 120;
-const int VELOCIDAD_MAX = 200;
+// ---------------- SENSORES QTR-8RC ----------------
 
-int sensorValues[5];
+QTRSensors qtr;
 
-int posicionLinea = 0;
-bool lineaDetectada = false;
+const uint8_t NUM_SENSORES = 8;
+
+uint16_t valoresSensores[NUM_SENSORES];
+
+const uint8_t pinesSensores[NUM_SENSORES] = {
+  2, 3, 11, 12, A0, A1, A2, A3
+};
+
+// Umbral para detectar la linea negra
+const uint16_t UMBRAL_LINEA = 200;
+
+// ---------------- DRIVER TB6612FNG ----------------
+
+// Motor A: izquierdo
+const uint8_t PWMA = 5;
+const uint8_t AIN1 = 7;
+const uint8_t AIN2 = 8;
+
+// Motor B: derecho
+const uint8_t PWMB = 6;
+const uint8_t BIN1 = 9;
+const uint8_t BIN2 = 10;
+
+const uint8_t STBY = 4;
+
+// ---------------- PARAMETROS DEL ROBOT ------------
+
+int velocidadBase = 100;
+int velocidadMaxima = 180;
+int velocidadBusqueda = 75;
+
+// Control PD
+float Kp = 35.0;
+float Kd = 8.0;
 
 float errorActual = 0;
 float errorAnterior = 0;
 
 int ultimoSentido = 1;
 
+bool lineaDetectada = false;
+
+// ==================================================
+// SETUP
+// ==================================================
+
 void setup() {
+
   Serial.begin(9600);
 
-  configurarSensores();
   configurarMotores();
+  configurarSensores();
 
   detenerMotores();
 
-  Serial.println("ROBOT SEGUIDOR DE LINEA");
-  Serial.println("Sistema iniciado");
+  Serial.println();
+  Serial.println("================================");
+  Serial.println(" ROBOT SEGUIDOR DE LINEA");
+  Serial.println(" SISTEMA LINEA_NEGRA");
+  Serial.println("================================");
+
+  Serial.println("Iniciando calibracion...");
+
+  // Durante 5 segundos mover manualmente
+  // los sensores sobre negro y blanco.
+
+  for (int i = 0; i < 250; i++) {
+
+    qtr.calibrate();
+
+    delay(20);
+  }
+
+  Serial.println("Calibracion terminada.");
+
+  detenerMotores();
 
   delay(1000);
 }
 
-void loop() {
-  leerSensores();
-
-  if (lineaDetectada) {
-    calcularControl();
-  } else {
-    recuperarLinea();
-  }
-
-  mostrarSensores();
-
-  delay(5);
-}
-
-
-// ===================================================
-// ARCHIVO: Sensors.ino
-// ===================================================
-
-const int pinesSensores[5] = {
-  A0, A1, A2, A3, A4
-};
-
-const int LINEA_NEGRA = LOW;
+// ==================================================
+// CONFIGURACION DE SENSORES
+// ==================================================
 
 void configurarSensores() {
-  for (int i = 0; i < 5; i++) {
-    pinMode(pinesSensores[i], INPUT);
-  }
+
+  qtr.setTypeRC();
+
+  qtr.setSensorPins(
+    pinesSensores,
+    NUM_SENSORES
+  );
+
+  qtr.setTimeout(2500);
 }
 
-void leerSensores() {
-  int pesos[5] = {
-    -2000, -1000, 0, 1000, 2000
-  };
-
-  long sumaPesos = 0;
-  int cantidad = 0;
-
-  for (int i = 0; i < 5; i++) {
-
-    sensorValues[i] =
-      digitalRead(pinesSensores[i]);
-
-    if (sensorValues[i] == LINEA_NEGRA) {
-      sumaPesos += pesos[i];
-      cantidad++;
-    }
-  }
-
-  lineaDetectada = cantidad > 0;
-
-  if (lineaDetectada) {
-    posicionLinea = sumaPesos / cantidad;
-  }
-}
-
-
-// ===================================================
-// ARCHIVO: TB6612FNG.ino
-// ===================================================
-
-const int PWMA = 5;
-const int AIN1 = 7;
-const int AIN2 = 8;
-
-const int PWMB = 6;
-const int BIN1 = 9;
-const int BIN2 = 10;
-
-const int STBY = 4;
+// ==================================================
+// CONFIGURACION DE MOTORES
+// ==================================================
 
 void configurarMotores() {
 
@@ -126,22 +125,39 @@ void configurarMotores() {
   digitalWrite(STBY, HIGH);
 }
 
+// ==================================================
+// MOTOR A - IZQUIERDO
+// ==================================================
+
 void controlarMotorA(int velocidad) {
 
   velocidad = constrain(
     velocidad, -255, 255
   );
 
-  if (velocidad >= 0) {
+  if (velocidad > 0) {
+
     digitalWrite(AIN1, HIGH);
     digitalWrite(AIN2, LOW);
-  } else {
+
+  } else if (velocidad < 0) {
+
     digitalWrite(AIN1, LOW);
     digitalWrite(AIN2, HIGH);
+
+  } else {
+
+    digitalWrite(AIN1, LOW);
+    digitalWrite(AIN2, LOW);
+
   }
 
   analogWrite(PWMA, abs(velocidad));
 }
+
+// ==================================================
+// MOTOR B - DERECHO
+// ==================================================
 
 void controlarMotorB(int velocidad) {
 
@@ -149,76 +165,131 @@ void controlarMotorB(int velocidad) {
     velocidad, -255, 255
   );
 
-  if (velocidad >= 0) {
+  if (velocidad > 0) {
+
     digitalWrite(BIN1, HIGH);
     digitalWrite(BIN2, LOW);
-  } else {
+
+  } else if (velocidad < 0) {
+
     digitalWrite(BIN1, LOW);
     digitalWrite(BIN2, HIGH);
+
+  } else {
+
+    digitalWrite(BIN1, LOW);
+    digitalWrite(BIN2, LOW);
+
   }
 
   analogWrite(PWMB, abs(velocidad));
 }
 
+// ==================================================
+// MOVIMIENTO DE LOS DOS MOTORES
+// ==================================================
+
 void moverMotores(
-  int izquierda,
-  int derecha
+  int velocidadIzquierda,
+  int velocidadDerecha
 ) {
-  controlarMotorA(izquierda);
-  controlarMotorB(derecha);
+
+  controlarMotorA(velocidadIzquierda);
+  controlarMotorB(velocidadDerecha);
 }
+
+// ==================================================
+// DETENER ROBOT
+// ==================================================
 
 void detenerMotores() {
 
-  analogWrite(PWMA, 0);
-  analogWrite(PWMB, 0);
+  controlarMotorA(0);
+  controlarMotorB(0);
 }
 
+// ==================================================
+// LECTURA DE LOS OCHO SENSORES
+// ==================================================
 
-// ===================================================
-// ARCHIVO: Control_Angular.ino
-// ===================================================
+int leerSensores() {
 
-float Kp = 0.055;
-float Kd = 0.18;
+  int posicion = qtr.readLineBlack(
+    valoresSensores
+  );
 
-void calcularControl() {
+  uint16_t valorMaximo = 0;
 
-  errorActual = posicionLinea;
+  for (int i = 0; i < NUM_SENSORES; i++) {
 
+    if (valoresSensores[i] > valorMaximo) {
+
+      valorMaximo = valoresSensores[i];
+
+    }
+  }
+
+  lineaDetectada =
+    (valorMaximo > UMBRAL_LINEA);
+
+  return posicion;
+}
+
+// ==================================================
+// CONTROL PD
+// ==================================================
+
+void calcularControl(int posicion) {
+
+  // El centro de los ocho sensores es 3500
+
+  errorActual =
+    (posicion - 3500) / 1000.0;
+
+  // Componente proporcional
+  float proporcional =
+    Kp * errorActual;
+
+  // Componente derivativa
   float derivada =
-    errorActual - errorAnterior;
+    Kd * (errorActual - errorAnterior);
 
+  // Correccion de direccion
   float correccion =
-    (Kp * errorActual) +
-    (Kd * derivada);
+    proporcional + derivada;
 
+  // Velocidades de los motores
   int velocidadIzquierda =
-    VELOCIDAD_BASE + correccion;
+    velocidadBase + correccion;
 
   int velocidadDerecha =
-    VELOCIDAD_BASE - correccion;
+    velocidadBase - correccion;
 
+  // Limitar velocidades
   velocidadIzquierda = constrain(
     velocidadIzquierda,
-    -VELOCIDAD_MAX,
-    VELOCIDAD_MAX
+    -velocidadMaxima,
+    velocidadMaxima
   );
 
   velocidadDerecha = constrain(
     velocidadDerecha,
-    -VELOCIDAD_MAX,
-    VELOCIDAD_MAX
+    -velocidadMaxima,
+    velocidadMaxima
   );
 
+  // Guardar ultimo sentido
   if (errorActual > 0) {
+
     ultimoSentido = 1;
-  }
 
-  if (errorActual < 0) {
+  } else if (errorActual < 0) {
+
     ultimoSentido = -1;
+
   }
 
+  // Ejecutar movimiento
   moverMotores(
     velocidadIzquierda,
     velocidadDerecha
@@ -226,49 +297,96 @@ void calcularControl() {
 
   errorAnterior = errorActual;
 
-  Serial.print("Error: ");
+  mostrarDatos(
+    posicion,
+    proporcional,
+    derivada,
+    correccion
+  );
+}
+
+// ==================================================
+// RECUPERAR LINEA PERDIDA
+// ==================================================
+
+void recuperarLinea() {
+
+  Serial.println("Linea perdida: buscando...");
+
+  // Girar hacia el ultimo lado donde
+  // se detecto la linea.
+
+  if (ultimoSentido > 0) {
+
+    // Buscar hacia la derecha
+    moverMotores(
+      velocidadBusqueda,
+      -velocidadBusqueda
+    );
+
+  } else {
+
+    // Buscar hacia la izquierda
+    moverMotores(
+      -velocidadBusqueda,
+      velocidadBusqueda
+    );
+
+  }
+}
+
+// ==================================================
+// MOSTRAR INFORMACION SERIAL
+// ==================================================
+
+void mostrarDatos(
+  int posicion,
+  float proporcional,
+  float derivada,
+  float correccion
+) {
+
+  Serial.print("Sensores: ");
+
+  for (int i = 0; i < NUM_SENSORES; i++) {
+
+    Serial.print(valoresSensores[i]);
+    Serial.print(" ");
+  }
+
+  Serial.print("| Posicion: ");
+  Serial.print(posicion);
+
+  Serial.print(" | Error: ");
   Serial.print(errorActual);
+
+  Serial.print(" | P: ");
+  Serial.print(proporcional);
+
+  Serial.print(" | D: ");
+  Serial.print(derivada);
 
   Serial.print(" | Correccion: ");
   Serial.println(correccion);
 }
 
+// ==================================================
+// LOOP PRINCIPAL
+// ==================================================
 
-// ===================================================
-// ARCHIVO: Hits.ino
-// ===================================================
+void loop() {
 
-void recuperarLinea() {
+  int posicion = leerSensores();
 
-  Serial.println("Buscando linea...");
+  if (lineaDetectada) {
 
-  if (ultimoSentido < 0) {
-
-    moverMotores(-80, 80);
+    calcularControl(posicion);
 
   } else {
 
-    moverMotores(80, -80);
-
-  }
-}
-
-
-// ===================================================
-// ARCHIVO: Peripherals.ino
-// ===================================================
-
-void mostrarSensores() {
-
-  Serial.print("Sensores: ");
-
-  for (int i = 0; i < 5; i++) {
-
-    Serial.print(sensorValues[i]);
-    Serial.print(" ");
+    recuperarLinea();
 
   }
 
-  Serial.print("| Posicion: ");
-  Serial.println(posicionLinea);
+  delay(5);
 }
