@@ -1,0 +1,15 @@
+Conexiones del Arduino Nano
+
+Elemento	Pin
+Sensor 1	A0
+Sensor 2	A1
+Sensor 3	A2
+Sensor 4	A3
+Sensor 5	A4
+PWMA	D5
+AIN1	D7
+AIN2	D8
+PWMB	D6
+BIN1	D9
+BIN2	D10
+STBY	D4
