@@ -1,11 +1,14 @@
 Conexiones del Arduino Nano
 
-Elemento	Pin
-Sensor 1	A0
-Sensor 2	A1
-Sensor 3	A2
-Sensor 4	A3
-Sensor 5	A4
+Componente	Arduino Nano
+Sensor 0	D2
+Sensor 1	D3
+Sensor 2	D11
+Sensor 3	D12
+Sensor 4	A0
+Sensor 5	A1
+Sensor 6	A2
+Sensor 7	A3
 PWMA	D5
 AIN1	D7
 AIN2	D8
