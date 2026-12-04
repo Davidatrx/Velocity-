@@ -1,0 +1,274 @@
+
+/*
+=====================================================
+ PROYECTO: ROBOT SEGUIDOR DE LINEA
+ CONTROLADOR: ARDUINO NANO ATMEGA328P
+ DRIVER: TB6612FNG
+ SENSORES: 5 INFRARROJOS DIGITALES
+=====================================================
+*/
+
+// ===================================================
+// ARCHIVO: Linea_negra.ino
+// ===================================================
+
+const int VELOCIDAD_BASE = 120;
+const int VELOCIDAD_MAX = 200;
+
+int sensorValues[5];
+
+int posicionLinea = 0;
+bool lineaDetectada = false;
+
+float errorActual = 0;
+float errorAnterior = 0;
+
+int ultimoSentido = 1;
+
+void setup() {
+  Serial.begin(9600);
+
+  configurarSensores();
+  configurarMotores();
+
+  detenerMotores();
+
+  Serial.println("ROBOT SEGUIDOR DE LINEA");
+  Serial.println("Sistema iniciado");
+
+  delay(1000);
+}
+
+void loop() {
+  leerSensores();
+
+  if (lineaDetectada) {
+    calcularControl();
+  } else {
+    recuperarLinea();
+  }
+
+  mostrarSensores();
+
+  delay(5);
+}
+
+
+// ===================================================
+// ARCHIVO: Sensors.ino
+// ===================================================
+
+const int pinesSensores[5] = {
+  A0, A1, A2, A3, A4
+};
+
+const int LINEA_NEGRA = LOW;
+
+void configurarSensores() {
+  for (int i = 0; i < 5; i++) {
+    pinMode(pinesSensores[i], INPUT);
+  }
+}
+
+void leerSensores() {
+  int pesos[5] = {
+    -2000, -1000, 0, 1000, 2000
+  };
+
+  long sumaPesos = 0;
+  int cantidad = 0;
+
+  for (int i = 0; i < 5; i++) {
+
+    sensorValues[i] =
+      digitalRead(pinesSensores[i]);
+
+    if (sensorValues[i] == LINEA_NEGRA) {
+      sumaPesos += pesos[i];
+      cantidad++;
+    }
+  }
+
+  lineaDetectada = cantidad > 0;
+
+  if (lineaDetectada) {
+    posicionLinea = sumaPesos / cantidad;
+  }
+}
+
+
+// ===================================================
+// ARCHIVO: TB6612FNG.ino
+// ===================================================
+
+const int PWMA = 5;
+const int AIN1 = 7;
+const int AIN2 = 8;
+
+const int PWMB = 6;
+const int BIN1 = 9;
+const int BIN2 = 10;
+
+const int STBY = 4;
+
+void configurarMotores() {
+
+  pinMode(PWMA, OUTPUT);
+  pinMode(AIN1, OUTPUT);
+  pinMode(AIN2, OUTPUT);
+
+  pinMode(PWMB, OUTPUT);
+  pinMode(BIN1, OUTPUT);
+  pinMode(BIN2, OUTPUT);
+
+  pinMode(STBY, OUTPUT);
+
+  digitalWrite(STBY, HIGH);
+}
+
+void controlarMotorA(int velocidad) {
+
+  velocidad = constrain(
+    velocidad, -255, 255
+  );
+
+  if (velocidad >= 0) {
+    digitalWrite(AIN1, HIGH);
+    digitalWrite(AIN2, LOW);
+  } else {
+    digitalWrite(AIN1, LOW);
+    digitalWrite(AIN2, HIGH);
+  }
+
+  analogWrite(PWMA, abs(velocidad));
+}
+
+void controlarMotorB(int velocidad) {
+
+  velocidad = constrain(
+    velocidad, -255, 255
+  );
+
+  if (velocidad >= 0) {
+    digitalWrite(BIN1, HIGH);
+    digitalWrite(BIN2, LOW);
+  } else {
+    digitalWrite(BIN1, LOW);
+    digitalWrite(BIN2, HIGH);
+  }
+
+  analogWrite(PWMB, abs(velocidad));
+}
+
+void moverMotores(
+  int izquierda,
+  int derecha
+) {
+  controlarMotorA(izquierda);
+  controlarMotorB(derecha);
+}
+
+void detenerMotores() {
+
+  analogWrite(PWMA, 0);
+  analogWrite(PWMB, 0);
+}
+
+
+// ===================================================
+// ARCHIVO: Control_Angular.ino
+// ===================================================
+
+float Kp = 0.055;
+float Kd = 0.18;
+
+void calcularControl() {
+
+  errorActual = posicionLinea;
+
+  float derivada =
+    errorActual - errorAnterior;
+
+  float correccion =
+    (Kp * errorActual) +
+    (Kd * derivada);
+
+  int velocidadIzquierda =
+    VELOCIDAD_BASE + correccion;
+
+  int velocidadDerecha =
+    VELOCIDAD_BASE - correccion;
+
+  velocidadIzquierda = constrain(
+    velocidadIzquierda,
+    -VELOCIDAD_MAX,
+    VELOCIDAD_MAX
+  );
+
+  velocidadDerecha = constrain(
+    velocidadDerecha,
+    -VELOCIDAD_MAX,
+    VELOCIDAD_MAX
+  );
+
+  if (errorActual > 0) {
+    ultimoSentido = 1;
+  }
+
+  if (errorActual < 0) {
+    ultimoSentido = -1;
+  }
+
+  moverMotores(
+    velocidadIzquierda,
+    velocidadDerecha
+  );
+
+  errorAnterior = errorActual;
+
+  Serial.print("Error: ");
+  Serial.print(errorActual);
+
+  Serial.print(" | Correccion: ");
+  Serial.println(correccion);
+}
+
+
+// ===================================================
+// ARCHIVO: Hits.ino
+// ===================================================
+
+void recuperarLinea() {
+
+  Serial.println("Buscando linea...");
+
+  if (ultimoSentido < 0) {
+
+    moverMotores(-80, 80);
+
+  } else {
+
+    moverMotores(80, -80);
+
+  }
+}
+
+
+// ===================================================
+// ARCHIVO: Peripherals.ino
+// ===================================================
+
+void mostrarSensores() {
+
+  Serial.print("Sensores: ");
+
+  for (int i = 0; i < 5; i++) {
+
+    Serial.print(sensorValues[i]);
+    Serial.print(" ");
+
+  }
+
+  Serial.print("| Posicion: ");
+  Serial.println(posicionLinea);
+}
