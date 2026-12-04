@@ -16,3 +16,21 @@ PWMB	D6
 BIN1	D9
 BIN2	D10
 STBY	D4
+
+
+Módulo controlador dual de motores, identificado como TB6612FNG.
+
+Este puente H controla los dos motores DC de forma independiente:
+- Motor A (izquierdo): PWMA, AIN1 y AIN2.
+- Motor B (derecho): PWMB, BIN1 y BIN2.
+- STBY: habilita el controlador; en tu código está conectado al pin D4 y se pone en HIGH.
+En el módulo de tu fotografía también se identifican estas conexiones:
+Terminal del puente H	Conexión
+
+VM	Alimentación de motores
+VCC	Alimentación lógica de 5 V
+GND	Tierra común
+A01 y A02	Motor A
+B01 y B02	Motor B
+
+Según el fabricante, el TB6612FNG tiene dos puentes H independientes. Su alimentación lógica admite 2,7–5,5 V y la de motores 4,5–13,5 V
